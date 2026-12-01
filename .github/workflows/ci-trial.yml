@@ -11,7 +11,7 @@ jobs:
       - name: Show Xcode version
         run: xcodebuild -version
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: brew install xcodegen uv
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
