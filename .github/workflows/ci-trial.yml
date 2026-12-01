@@ -13,7 +13,7 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate project
-        run: xcodegen generate
+        run: mkdir -p build/ScriptHost build/PythonHost build/JavaHost && xcodegen generate
       - name: List schemes
         run: xcodebuild -list -project TVBox.xcodeproj
       - name: Build iOS without signing
