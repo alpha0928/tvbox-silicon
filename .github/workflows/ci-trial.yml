@@ -24,6 +24,7 @@ jobs:
           Scripts/build-script-host.sh
           Scripts/build-python-host.sh
           Scripts/package-apple-runtime.sh ios
+          Scripts/package-apple-runtime.sh tvos
           Scripts/build-apple-ffmpeg.sh
           Scripts/build-apple-libass.sh
           xcodegen generate
