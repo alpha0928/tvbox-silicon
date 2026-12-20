@@ -110,7 +110,21 @@ public struct SourceFolder: Codable, Equatable, Sendable, Identifiable {
         commit(next)
     }
 
-    /// Keys saved under a subscription's old address, moved to its new one (#982).
+        /// Drops the given sources from every group, as when their subscription is removed: a filed key
+    /// left behind kept counting on the group's card after the source itself was gone (#8303).
+    /// A group left with no sources stays, as with `move`.
+    public func forget(keys: Set<String>) {
+        guard !keys.isEmpty else { return }
+        let next = folders.map { folder in
+            var folder = folder
+            folder.keys.removeAll { keys.contains($0) }
+            return folder
+        }
+        guard next != folders else { return }
+        commit(next)
+    }
+
+/// Keys saved under a subscription's old address, moved to its new one (#982).
     public func moveOrigin(from old: URL, to new: URL) {
         let next = folders.map { folder in
             var folder = folder
