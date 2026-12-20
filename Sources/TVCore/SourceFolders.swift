@@ -110,7 +110,7 @@ public struct SourceFolder: Codable, Equatable, Sendable, Identifiable {
         commit(next)
     }
 
-        /// Drops the given sources from every group, as when their subscription is removed: a filed key
+    /// Drops the given sources from every group, as when their subscription is removed: a filed key
     /// left behind kept counting on the group's card after the source itself was gone (#8303).
     /// A group left with no sources stays, as with `move`.
     public func forget(keys: Set<String>) {
