@@ -27,6 +27,8 @@ jobs:
           Scripts/package-apple-runtime.sh tvos
           Scripts/build-apple-ffmpeg.sh
           Scripts/build-apple-libass.sh
+          Scripts/build-apple-mpv.sh
+          Scripts/build-apple-sherpa-onnx.sh
           xcodegen generate
       - name: List schemes
         run: xcodebuild -list -project TVBox.xcodeproj
