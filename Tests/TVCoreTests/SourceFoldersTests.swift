@@ -193,3 +193,32 @@ private func defaults() throws -> (UserDefaults, String) {
                                     folders: [folder], folderKey: key)
     #expect(!removed.contains { $0.folderID == "g" })
 }
+
+/// Removing a subscription takes its filed sources out of the viewer's groups (#8303): the keys
+/// used to stay filed, so the group's card kept counting sources that no longer exist.
+@Test @MainActor func forgettingRemovedSourcesDropsTheirFiledKeys() throws {
+    let (store, suite) = try defaults()
+    defer { store.removePersistentDomain(forName: suite) }
+    let origin = URL(string: "https://one.example/a.json")!
+    let sites = try document(origin.absoluteString, keys: ["a", "b", "c"]).sites
+    let folders = SourceFolders(defaults: store)
+    var changes = 0
+    folders.onChange = { changes += 1 }
+    let id = try #require(folders.create(named: "Mine", with: sites, origin: origin))
+    #expect(folders.folder(id: id)?.keys.count == 3)
+
+    // The subscription behind a and b is removed; c is filed from another one and stays.
+    folders.forget(keys: [SourceFolders.key(sites[0], origin: origin),
+                          SourceFolders.key(sites[1], origin: origin)])
+    #expect(folders.folder(id: id)?.keys == [SourceFolders.key(sites[2], origin: origin)])
+    #expect(SourceFolders(defaults: store).folder(id: id)?.keys.count == 1)
+    #expect(changes == 2)
+
+    // Forgetting nothing, or what is already gone, changes nothing; the empty group stays.
+    folders.forget(keys: [])
+    folders.forget(keys: [SourceFolders.key(sites[0], origin: origin)])
+    #expect(changes == 2)
+    folders.forget(keys: [SourceFolders.key(sites[2], origin: origin)])
+    #expect(folders.folder(id: id)?.keys == [])
+    #expect(changes == 3)
+}
