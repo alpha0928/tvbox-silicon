@@ -1333,7 +1333,20 @@ import TVCore
             return found
         }
         let orphaned = configs(of: removed).subtracting(configs(of: subscriptions.filter { !addresses.contains($0.address) }))
-        subscriptions.removeAll { addresses.contains($0.address) }
+        // Sources filed in the viewer's own groups leave with their subscription (#8303): their keys
+    // otherwise stayed filed forever, so the group's card kept counting sources that no longer
+    // exist. A source another remaining subscription also lists stays filed.
+    func filedKeys(of entries: [SubscriptionEntry]) -> Set<String> {
+        var found: Set<String> = []
+        for entry in entries {
+            guard let document = documents[entry.address] else { continue }
+            for site in document.sites { found.insert(SourceFolders.key(site, origin: document.origin)) }
+        }
+        return found
+    }
+    let unfiled = filedKeys(of: removed)
+        .subtracting(filedKeys(of: subscriptions.filter { !addresses.contains($0.address) }))
+    subscriptions.removeAll { addresses.contains($0.address) }
         for entry in removed {
             documents[entry.address] = nil; subscriptionErrors[entry.address] = nil
             if persistsChanges { try? FileManager.default.removeItem(at: file(for: entry)); removeImportedFile(entry.address) }
@@ -1346,6 +1359,7 @@ import TVCore
             Task { await DriveAccess.shared.revoke(configs: orphaned) }
         }
         pruneLiveFavorites(from: removedLiveSources)
+    sourceFolders.forget(keys: unfiled)
     }
     /// Removing a live subscription must not leave its channels in Favorites: their addresses still play, so a stale
     /// heart keeps working with no visible source (#5655).
