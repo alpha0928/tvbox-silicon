@@ -1,14 +1,71 @@
-name: CI trial
+name: CI trial build
 
 on:
   push:
     branches: [verify-7642]
 
-concurrency:
-  group: ci-trial-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   build:
-    uses: ./.github/workflows/build.yml
-    secrets: inherit
+    name: Build ${{ matrix.label }}
+    runs-on: macos-26
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: iOS
+            platform: iOS Simulator
+            destination: generic/platform=iOS Simulator
+            derived: /tmp/tvbox-dd-ios
+            runtime: ios
+          - label: tvOS
+            platform: tvOS Simulator
+            destination: generic/platform=tvOS Simulator
+            derived: /tmp/tvbox-dd-tvos
+            runtime: tvos
+          - label: macOS
+            platform: macOS
+            destination: generic/platform=macOS
+            derived: /tmp/tvbox-dd-mac
+            runtime: macos
+    env:
+      TVBOX_RELEASE_VERSION: 0.0.0
+      TVBOX_RELEASE_BUILD: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Show Xcode
+        run: xcodebuild -version
+      - name: Cache runtime hosts
+        uses: actions/cache@v6
+        with:
+          path: |
+            Vendor/java-host
+            Vendor/script-host
+            Vendor/python-host
+          key: hosts-${{ hashFiles('Scripts/build-java-host.sh', 'Scripts/build-script-host.sh', 'Scripts/build-python-host.sh', 'Vendor/script-host-src/**', 'Vendor/python-host-src/**') }}
+      - name: Build runtime hosts
+        run: |
+          Scripts/build-java-host.sh
+          Scripts/build-script-host.sh
+          Scripts/build-python-host.sh
+      - name: Cache Apple runtime
+        uses: actions/cache@v6
+        with:
+          path: Vendor/apple-runtime-${{ matrix.runtime }}
+          key: apple-runtime-${{ matrix.runtime }}-${{ hashFiles('Scripts/package-apple-runtime.sh', 'Scripts/build-apple-ffmpeg.sh', 'Scripts/build-apple-libass.sh', 'Scripts/build-apple-mpv.sh', 'Scripts/build-apple-sherpa-onnx.sh', 'Scripts/build-apple-aether.sh') }}
+      - name: Package Apple runtime
+        run: Scripts/package-apple-runtime.sh ${{ matrix.runtime }}
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate
+      - name: Build
+        run: >
+          xcodebuild build
+          -project TVBox.xcodeproj
+          -scheme TVBox
+          -destination '${{ matrix.destination }}'
+          -derivedDataPath ${{ matrix.derived }}
+          CODE_SIGNING_ALLOWED=NO
