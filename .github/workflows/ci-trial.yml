@@ -1,0 +1,14 @@
+name: CI trial
+
+on:
+  push:
+    branches: [verify-7642]
+
+concurrency:
+  group: ci-trial-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+    secrets: inherit
