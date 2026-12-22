@@ -21,9 +21,8 @@ jobs:
       - run: Scripts/build-java-host.sh build/java-host
       - run: Scripts/build-script-host.sh build/script-host
       - run: Scripts/build-python-host.sh build/python-host
-      - run: Scripts/package-apple-runtime.sh ios
-      - run: Scripts/package-apple-runtime.sh tvos
-      - run: Scripts/package-apple-runtime.sh macos
+      - run: Scripts/package-apple-runtime.sh ios-simulator
+      - run: Scripts/package-apple-runtime.sh tvos-simulator
       - run: xcodegen generate
       - name: Build iOS
         run: xcodebuild -project TVBox.xcodeproj -scheme TVBox-iOS -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd-ios CODE_SIGNING_ALLOWED=NO build
