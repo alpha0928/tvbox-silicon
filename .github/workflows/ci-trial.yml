@@ -45,6 +45,8 @@ jobs:
             Vendor/script-host
             Vendor/python-host
           key: hosts-${{ hashFiles('Scripts/build-java-host.sh', 'Scripts/build-script-host.sh', 'Scripts/build-python-host.sh', 'Vendor/script-host-src/**', 'Vendor/python-host-src/**') }}
+      - name: Install uv
+        run: brew install uv
       - name: Build runtime hosts
         run: |
           Scripts/build-java-host.sh
