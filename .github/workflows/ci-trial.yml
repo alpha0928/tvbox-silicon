@@ -4,6 +4,10 @@ on:
   push:
     branches: [verify-7642]
 
+concurrency:
+  group: ci-trial-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Build ${{ matrix.label }}
@@ -37,6 +41,8 @@ jobs:
           submodules: recursive
       - name: Show Xcode
         run: xcodebuild -version
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
       - name: Cache runtime hosts
         uses: actions/cache@v6
         with:
@@ -45,8 +51,6 @@ jobs:
             Vendor/script-host
             Vendor/python-host
           key: hosts-${{ hashFiles('Scripts/build-java-host.sh', 'Scripts/build-script-host.sh', 'Scripts/build-python-host.sh', 'Vendor/script-host-src/**', 'Vendor/python-host-src/**') }}
-      - name: Install uv
-        run: brew install uv
       - name: Build runtime hosts
         run: |
           Scripts/build-java-host.sh
