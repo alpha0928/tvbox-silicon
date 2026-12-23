@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
@@ -35,7 +35,10 @@ jobs:
           Scripts/build-apple-mpv.sh
           Scripts/build-apple-interpreter.sh
           Scripts/build-apple-jvm.sh
-          ls -la Vendor/
+          Scripts/build-apple-python.sh
+          Scripts/build-apple-sherpa-onnx.sh
+          Scripts/build-apple-aether.sh
+          find Vendor -maxdepth 3 | sort
           xcodegen generate
       - name: Build iOS
         run: xcodebuild build -project TVBox.xcodeproj -scheme TVBox-iOS -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO
