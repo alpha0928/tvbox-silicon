@@ -35,7 +35,7 @@ jobs:
           Scripts/build-apple-mpv.sh
           Scripts/build-apple-interpreter.sh
           Scripts/build-apple-jvm.sh
-          ls -la Vendor/ Vendor/FFmpeg/ Vendor/mpv/ Vendor/Interpreter/ Vendor/JVM/
+          ls -la Vendor/
           xcodegen generate
       - name: Build iOS
         run: xcodebuild build -project TVBox.xcodeproj -scheme TVBox-iOS -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO
