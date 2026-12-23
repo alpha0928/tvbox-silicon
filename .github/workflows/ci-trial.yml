@@ -33,13 +33,9 @@ jobs:
           Scripts/build-apple-ffmpeg.sh
           Scripts/build-apple-libass.sh
           Scripts/build-apple-mpv.sh
-          Scripts/build-apple-openssl.sh
-          Scripts/build-apple-curl.sh
-          Scripts/build-apple-quickjs.sh
-          Scripts/build-apple-python.sh
-          Scripts/build-apple-sherpa-onnx.sh
-          Scripts/build-apple-aether.sh
-          ls -la Vendor/ Vendor/FFmpeg/ Vendor/OpenSSL/ Vendor/curl/ Vendor/QuickJS/ Vendor/Python/
+          Scripts/build-apple-interpreter.sh
+          Scripts/build-apple-jvm.sh
+          ls -la Vendor/ Vendor/FFmpeg/ Vendor/mpv/ Vendor/Interpreter/ Vendor/JVM/
           xcodegen generate
       - name: Build iOS
         run: xcodebuild build -project TVBox.xcodeproj -scheme TVBox-iOS -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO
