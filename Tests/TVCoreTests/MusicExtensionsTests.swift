@@ -18,6 +18,7 @@ const appConfig = {
     { name: '热门歌手', type: 'artist', ui: 0, ext: { gid: 'artists' } },
     { name: '每日推荐', type: 'song', ext: { gid: 'daily' } },
     { name: '空的', type: 'album', ext: { gid: 'nothing' } },
+    { name: '热门 MV', type: 'mv', ext: { gid: 'mvs' } },
   ] },
 }
 function song(id, page) {
@@ -47,6 +48,18 @@ async function search(ext) {
   const { text, type } = argsify(ext)
   if (type === 'song') return jsonify({ list: [{ ...song(7, 1), name: `${text} hit` }] })
   return jsonify({ list: [{ id: 'p1', name: `${text} list`, ext: { gid: 'chart-songs' } }] })
+}
+async function getMusicVideos(ext) {
+  const { gid, page, from } = argsify(ext)
+  if (gid !== 'mvs' || page !== 1 || from !== 'index') return jsonify({ list: [] })
+  return jsonify({ list: [{ name: 'Song 7 MV', singer: 'Singer A', cover: 'https://img.example/mv7.jpg',
+                            ext: { songmid: 'm7' } }] })
+}
+async function getMusicVideo(argument) {
+  const { ext, song } = argsify(argument)
+  if (!ext || !song || !song.title) return jsonify({})
+  return jsonify({ url: `https://video.example/${ext.songmid}.mp4`, quality: '720p',
+                   headers: { Referer: 'https://video.example/' } })
 }
 async function getSongInfo(ext) {
   const { songmid, source } = argsify(ext)
@@ -128,6 +141,8 @@ private func library() throws -> (MusicExtensionLibrary, URL) {
     let runtime = MusicExtensionRuntime(library: library, lx: FakeLX())
     let item = try await library.add(script: fakeExtension, origin: URL(string: "https://scripts.example/fake.js"), runtime: runtime)
     #expect(item.name == "Fake FM" && item.has("getSongInfo") && item.has("getConfig") && library.enabled.map(\.id) == [item.id])
+    // The optional MV functions are registered too, or the catalog could never ask for them (#10935).
+    #expect(item.has("getMusicVideos") && item.has("getMusicVideo"))
     let catalog = MusicExtensionCatalog(library: library, runtime: runtime)
 
     // Library groups become shelves named with the extension; an empty group is left out.
@@ -155,6 +170,16 @@ private func library() throws -> (MusicExtensionLibrary, URL) {
     let throughLX = try await provider.resolve(try #require(found[0].ids[.ext]), platform: .ext, quality: .lossless)
     #expect(throughLX.url.absoluteString == "https://lx.example/m7.flac")
     #expect(MusicResolver(routes: .test, providers: [provider]).candidates(for: found[0]).map(\.provider) == [.extension])
+
+    // The extension's own MV answers for its song, and its MV shelf lists and plays (#10935).
+    let video = try await catalog.video(for: found[0])
+    #expect(video?.url.absoluteString == "https://video.example/m7.mp4" && video?.quality == "720p")
+    #expect(video?.headers == ["Referer": "https://video.example/"])
+    let listings = await catalog.latestVideos()
+    #expect(listings.map(\.title) == ["Song 7 MV"] && listings.first?.artist == "Singer A")
+    #expect(listings.first?.artwork?.absoluteString == "https://img.example/mv7.jpg")
+    let listed = await catalog.video(for: try #require(listings.first))
+    #expect(listed?.url.absoluteString == "https://video.example/m7.mp4" && listed?.quality == "720p")
 
     // $fetch answers {data, status} even when the server can't be reached.
     let fetched = try await runtime.call(item, "getSongInfo", #"{"songmid":"fetch"}"#, seconds: 20)
